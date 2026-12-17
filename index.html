@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Gestão Teatral | Dashboard BI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">GT</div>
+        <div><strong>GESTÃO TEATRAL</strong><span>BUSINESS INTELLIGENCE</span></div>
+      </div>
+      <div class="side-label">MENU PRINCIPAL</div>
+      <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span> Visão geral</a>
+      <a class="nav-link" href="#charts"><span class="nav-icon">◫</span> Indicadores</a>
+      <a class="nav-link" href="#occupancy"><span class="nav-icon">▤</span> Ocupação</a>
+      <div class="sidebar-bottom">
+        <div class="connection-indicator"><i id="connectionDot"></i><span id="connectionText">Aguardando conexão</span></div>
+        <span class="sidebar-caption">Painel analítico</span>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">CENTRAL DE INTELIGÊNCIA</div>
+          <h1>Visão geral</h1>
+          <p class="subtitle">Acompanhe o desempenho da operação teatral.</p>
+        </div>
+        <div class="top-actions">
+          <span class="date-pill" id="updatedAt">Atualização pendente</span>
+          <button class="refresh-btn" id="refreshBtn" type="button"><span>↻</span> Atualizar dados</button>
+        </div>
+      </header>
+
+      <section class="notice" id="setupNotice">
+        <div class="notice-icon">i</div>
+        <div><strong>Configure a conexão com o Supabase</strong><p>Preencha a URL do projeto e a chave publishable no arquivo <code>config.js</code>. Não use a chave service_role.</p></div>
+      </section>
+
+      <section class="kpi-grid" aria-label="Indicadores principais">
+        <article class="kpi-card">
+          <div class="kpi-top"><span>Faturamento aprovado</span><span class="kpi-icon purple">R$</span></div>
+          <div class="kpi-value" id="revenueValue">—</div><div class="kpi-foot">Soma das vendas aprovadas</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top"><span>Vendas aprovadas</span><span class="kpi-icon blue">↗</span></div>
+          <div class="kpi-value" id="approvedValue">—</div><div class="kpi-foot">Transações confirmadas</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top"><span>Ingressos vendidos</span><span class="kpi-icon green">▣</span></div>
+          <div class="kpi-value" id="ticketsValue">—</div><div class="kpi-foot">Quantidade em vendas aprovadas</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top"><span>Clientes compradores</span><span class="kpi-icon orange">♙</span></div>
+          <div class="kpi-value" id="customersValue">—</div><div class="kpi-foot">Clientes com compra aprovada</div>
+        </article>
+      </section>
+
+      <section class="secondary-kpis">
+        <div class="mini-stat"><span class="mini-dot pending"></span><div><span>Vendas pendentes</span><strong id="pendingValue">—</strong></div></div>
+        <div class="mini-stat"><span class="mini-dot rejected"></span><div><span>Vendas recusadas</span><strong id="rejectedValue">—</strong></div></div>
+        <div class="mini-stat"><span class="mini-dot neutral"></span><div><span>Espetáculos cadastrados</span><strong id="showsValue">—</strong></div></div>
+      </section>
+
+      <section class="charts-grid" id="charts">
+        <article class="panel chart-panel wide">
+          <div class="panel-heading"><div><h2>Faturamento ao longo do tempo</h2><p>Receita de vendas com pagamento aprovado</p></div><span class="panel-tag">POR DIA</span></div>
+          <div class="chart-wrap large"><canvas id="revenueChart"></canvas></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><h2>Pagamentos</h2><p>Distribuição por status</p></div></div>
+          <div class="chart-wrap"><canvas id="paymentChart"></canvas></div>
+          <div class="legend-list" id="paymentLegend"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><h2>Métodos de pagamento</h2><p>Vendas aprovadas por método</p></div></div>
+          <div class="chart-wrap"><canvas id="methodChart"></canvas></div>
+        </article>
+        <article class="panel chart-panel wide">
+          <div class="panel-heading"><div><h2>Desempenho dos espetáculos</h2><p>Comparativo de faturamento por produção</p></div><span class="panel-tag">RANKING</span></div>
+          <div class="chart-wrap large"><canvas id="showsChart"></canvas></div>
+        </article>
+      </section>
+
+      <section class="panel occupancy-panel" id="occupancy">
+        <div class="panel-heading"><div><h2>Ocupação das apresentações</h2><p>Ingressos vendidos e lugares disponíveis por sessão</p></div><span class="panel-tag">SESSÕES</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Espetáculo</th><th>Teatro</th><th>Data e horário</th><th>Vendidos</th><th>Reservados</th><th>Capacidade</th><th>Ocupação vendida</th></tr></thead>
+            <tbody id="occupancyBody"><tr><td colspan="7" class="empty-cell">Aguardando dados do Supabase…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>GESTÃO TEATRAL BI <span>•</span> Dados analíticos fornecidos pelo Supabase</footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
